@@ -1,0 +1,14 @@
+Part of,Quantity,Part,Notes
+Remote,1,ESP32-C3 Super Mini,
+Remote,1,240 x 320 ST7789 SPI colour display,Must be 240 x 320 with the ST7789 driver
+Remote,1,Rotary encoder with push switch,KY-040 style module
+Remote,1,USB-C cable and 5 V power supply or power bank,
+Remote,12,Hook-up wires or Dupont jumper leads,
+Remote,1,3D-printed case,See 3D-Models folder
+Night light,1,ESP32-C3 Super Mini,
+Night light,6,WS2812B (NeoPixel) LEDs,Strip ring or individual LEDs
+Night light,1,USB-C cable and 5 V power supply,1 A or more
+Night light,1,330-470 ohm resistor,Recommended: in the LED data wire
+Night light,1,100-1000 uF capacitor 6.3 V or higher,Recommended: across LED 5 V and GND
+Night light,3,Hook-up wires,
+Night light,1,3D-printed case and diffuser,See 3D-Models folder

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 Colour Nightlight</title>
+<meta name="description" content="Build a colour night light with a handheld remote, using two ESP32-C3 Super Mini boards.">
+<style>
+  :root {
+    --bg: #0b1026; --panel: #141b3a; --line: #263063; --text: #e8ecff; --soft: #aab3d9;
+    --moon: #ffd966; --accent: #7dd3fc; --good: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+
+  header { padding: 56px 0 32px; background: radial-gradient(ellipse at top, #24306e 0%, var(--bg) 70%); }
+  header h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 8px; line-height: 1.15; }
+  header h1 span { color: var(--moon); }
+  header p.lead { font-size: 1.15rem; color: var(--soft); margin: 0 0 24px; max-width: 640px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 10px; background: var(--moon); color: #1a1a1a; font-weight: 700; text-decoration: none; }
+  .btn.alt { background: transparent; color: var(--text); border: 1px solid var(--line); }
+
+  .shots { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 36px 0 8px; }
+  .shots figure { margin: 0; text-align: center; }
+  .shots img { border-radius: 14px; border: 1px solid var(--line); display: block; max-width: 100%; height: auto; }
+  .shots figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 8px; }
+
+  nav { position: sticky; top: 0; background: rgba(11, 16, 38, 0.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); z-index: 5; }
+  nav .wrap { display: flex; gap: 18px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; white-space: nowrap; }
+  nav a { color: var(--soft); text-decoration: none; font-size: 0.95rem; }
+  nav a:hover { color: var(--text); }
+
+  section { padding: 44px 0 8px; }
+  h2 { font-size: 1.7rem; margin: 0 0 16px; }
+  h2 .num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--moon); color: #1a1a1a; font-size: 0.8em; margin-right: 8px; vertical-align: 2px; }
+  h3 { margin: 26px 0 10px; font-size: 1.2rem; color: var(--moon); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card b { display: block; margin-bottom: 4px; }
+  .card p { margin: 0; color: var(--soft); font-size: 0.95rem; }
+
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #1c2552; font-size: 0.9rem; letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.q { width: 3.5em; text-align: center; font-weight: 700; color: var(--moon); }
+  .tablewrap { overflow-x: auto; }
+
+  ol.steps { padding-left: 1.3em; }
+  ol.steps li { margin: 6px 0; }
+  code { background: #1c2552; padding: 2px 6px; border-radius: 6px; font-size: 0.92em; }
+  .note { border-left: 4px solid var(--accent); background: var(--panel); padding: 12px 16px; border-radius: 0 12px 12px 0; margin: 16px 0; }
+  .note.warn { border-color: var(--moon); }
+  .tick { color: var(--good); font-weight: 700; }
+  .cross { color: #f87171; font-weight: 700; }
+
+  footer { padding: 40px 0 60px; color: var(--soft); font-size: 0.9rem; border-top: 1px solid var(--line); margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1><span>☾</span> ESP32 Colour Nightlight</h1>
+    <p class="lead">A colour night light with a handheld remote. Pick a picture to choose a pattern, set a sleep timer to fade it out, and change the colours from your phone.</p>
+    <div class="buttons">
+      <a class="btn" href="#materials">Get started</a>
+      <a class="btn alt" href="https://github.com/C-J-Williams/esp32-nightlight">View on GitHub</a>
+    </div>
+    <div class="shots">
+      <figure>
+        <img src="Images/remote-screen.png" alt="The remote's menu: 9 picture icons plus brightness, sleep and off" width="270" height="360">
+        <figcaption>The remote's menu</figcaption>
+      </figure>
+      <figure>
+        <img src="Images/setup-webpage.png" alt="The setup webpage on a phone" width="198" height="360">
+        <figcaption>Changing a preset from a phone</figcaption>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#features">Features</a>
+    <a href="#materials">Materials</a>
+    <a href="#wiring">Wiring</a>
+    <a href="#upload">Upload</a>
+    <a href="#use">Using it</a>
+    <a href="#setup">Phone setup</a>
+    <a href="#help">Troubleshooting</a>
+    <a href="#files">Files</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="features">
+  <h2>Features</h2>
+  <div class="grid">
+    <div class="card"><b>🎮 Picture remote</b><p>Colour screen with 12 icons, controlled by a rotary encoder.</p></div>
+    <div class="card"><b>🌈 9 presets</b><p>Each has its own colours for 6 LEDs, an animation and a speed.</p></div>
+    <div class="card"><b>✨ 7 animations</b><p>Still, chase, wave, sparkle, fade in and out, rainbow and flicker.</p></div>
+    <div class="card"><b>😴 Sleep timer</b><p>Fades the light out slowly over 1 to 60 minutes.</p></div>
+    <div class="card"><b>☀️ Brightness</b><p>7 steps from 5% to 100%.</p></div>
+    <div class="card"><b>📱 Phone setup</b><p>Change any preset from your phone. Changes are kept when the power is off.</p></div>
+    <div class="card"><b>✔ Reliable</b><p>The remote checks each message arrived and shows a tick or a cross.</p></div>
+    <div class="card"><b>📡 No router</b><p>The remote and light talk directly using ESP-NOW. No internet needed.</p></div>
+  </div>
+</section>
+
+<section id="materials">
+  <h2><span class="num">1</span>Materials</h2>
+  <p>Everything needed for one remote and one night light. A <a href="Documentation/Bill-of-Materials.csv">spreadsheet version</a> is also available.</p>
+
+  <h3>Remote</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Qty</th><th>Part</th><th>Notes</th></tr>
+    <tr><td class="q">1</td><td>ESP32-C3 Super Mini</td><td>The brain of the remote</td></tr>
+    <tr><td class="q">1</td><td>240 × 320 ST7789 SPI colour display</td><td>Must be 240 × 320 and use the ST7789 driver</td></tr>
+    <tr><td class="q">1</td><td>Rotary encoder with push switch</td><td>A KY-040 style module works well</td></tr>
+    <tr><td class="q">1</td><td>USB-C cable and 5 V power supply or power bank</td><td>Powers the remote</td></tr>
+    <tr><td class="q">12</td><td>Hook-up wires or Dupont jumper leads</td><td></td></tr>
+    <tr><td class="q">1</td><td>3D-printed case</td><td>Files coming soon</td></tr>
+  </table></div>
+
+  <h3>Night light</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Qty</th><th>Part</th><th>Notes</th></tr>
+    <tr><td class="q">1</td><td>ESP32-C3 Super Mini</td><td>The brain of the light</td></tr>
+    <tr><td class="q">6</td><td>WS2812B (NeoPixel) LEDs</td><td>A strip, ring or individual LEDs. To use more, change <code>NUM_PIXELS</code></td></tr>
+    <tr><td class="q">1</td><td>USB-C cable and 5 V power supply</td><td>1 A or more is plenty for 6 LEDs</td></tr>
+    <tr><td class="q">1</td><td>330–470 Ω resistor</td><td>Recommended: goes in the LED data wire</td></tr>
+    <tr><td class="q">1</td><td>100–1000 µF capacitor, 6.3 V or higher</td><td>Recommended: across the LED 5 V and GND</td></tr>
+    <tr><td class="q">3</td><td>Hook-up wires</td><td></td></tr>
+    <tr><td class="q">1</td><td>3D-printed case and diffuser</td><td>Files coming soon</td></tr>
+  </table></div>
+
+  <h3>Tools and software</h3>
+  <ul>
+    <li>Soldering iron and solder</li>
+    <li>3D printer, or a printing service, for the cases</li>
+    <li><b>Arduino IDE 2</b>, with the <b>esp32</b> boards by Espressif Systems</li>
+    <li>Libraries: <b>Adafruit NeoPixel</b>, <b>Adafruit GFX Library</b>, <b>Adafruit ST7735 and ST7789 Library</b></li>
+  </ul>
+</section>
+
+<section id="wiring">
+  <h2><span class="num">2</span>Wiring</h2>
+
+  <h3>Remote: display</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Display pin</th><th>ESP32-C3 Super Mini</th></tr>
+    <tr><td>VCC</td><td>3.3 V</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+    <tr><td>SCL / SCK</td><td>GPIO 4</td></tr>
+    <tr><td>SDA / MOSI</td><td>GPIO 6</td></tr>
+    <tr><td>RES / RST</td><td>GPIO 7</td></tr>
+    <tr><td>DC</td><td>GPIO 8</td></tr>
+    <tr><td>CS</td><td>GPIO 10</td></tr>
+    <tr><td>BL / BLK (if your display has it)</td><td>3.3 V</td></tr>
+  </table></div>
+
+  <h3>Remote: rotary encoder</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Encoder pin</th><th>ESP32-C3 Super Mini</th></tr>
+    <tr><td>CLK</td><td>GPIO 3</td></tr>
+    <tr><td>DT</td><td>GPIO 2</td></tr>
+    <tr><td>SW</td><td>GPIO 5</td></tr>
+    <tr><td>+</td><td>3.3 V</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+  </table></div>
+
+  <h3>Night light: LEDs</h3>
+  <div class="tablewrap"><table>
+    <tr><th>LED pin</th><th>ESP32-C3 Super Mini</th></tr>
+    <tr><td>DIN (data in)</td><td>GPIO 4, through the 330–470 Ω resistor</td></tr>
+    <tr><td>5 V</td><td>5 V</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+  </table></div>
+  <p>Put the capacitor across the LEDs' 5 V and GND, with its negative leg on GND. Six LEDs use at most about 360 mA, so the Super Mini's USB power is enough.</p>
+</section>
+
+<section id="upload">
+  <h2><span class="num">3</span>Upload the code</h2>
+  <p>The code is in the <a href="https://github.com/C-J-Williams/esp32-nightlight/tree/main/Firmware">Firmware folder</a>: <code>Nightlight_RX</code> is the night light and <code>Nightlight_TX</code> is the remote.</p>
+
+  <h3>Set up the Arduino IDE</h3>
+  <ol class="steps">
+    <li>In <b>Boards Manager</b>, install <b>esp32</b> by Espressif Systems.</li>
+    <li>In <b>Library Manager</b>, install the three Adafruit libraries listed above.</li>
+    <li>In the <b>Tools</b> menu, choose Board: <b>ESP32C3 Dev Module</b> and set <b>USB CDC On Boot</b> to <b>Enabled</b>.</li>
+  </ol>
+
+  <h3>Night light first</h3>
+  <ol class="steps">
+    <li>Open <code>Nightlight_RX/Nightlight_RX.ino</code> and upload it.</li>
+    <li>Open the <b>Serial Monitor</b> at 115200 baud and press the board's reset button.</li>
+    <li>Copy the line that says <code>Night light address: {0x.., 0x.., ...}</code>.</li>
+  </ol>
+
+  <h3>Then the remote</h3>
+  <ol class="steps">
+    <li>Open <code>Nightlight_TX/config.h</code>.</li>
+    <li>Replace the numbers in <code>NIGHTLIGHT_ADDRESS</code> with the address you copied.</li>
+    <li>Upload <code>Nightlight_TX/Nightlight_TX.ino</code>.</li>
+  </ol>
+  <div class="note warn">Every ESP32 has its own address, so this step is needed for each new night light. If you skip it, the remote will show a red cross.</div>
+</section>
+
+<section id="use">
+  <h2><span class="num">4</span>Using the remote</h2>
+  <div class="tablewrap"><table>
+    <tr><th>On the remote</th><th>What happens</th></tr>
+    <tr><td>Turn the knob</td><td>Moves around the 12 icons</td></tr>
+    <tr><td>Press icons 1–9</td><td>Plays that preset</td></tr>
+    <tr><td>Press ☀ (sun)</td><td>Turn to choose a brightness, press to set</td></tr>
+    <tr><td>Press 😴 (sleep)</td><td>Turn to choose a fade time (1–60 minutes) or Cancel, press to start</td></tr>
+    <tr><td>Press ⏻ (power)</td><td>Turns the light off</td></tr>
+    <tr><td>Hold icons 1–9</td><td>Opens phone setup for that preset</td></tr>
+    <tr><td>Hold on a sleep or brightness screen</td><td>Goes back without changing anything</td></tr>
+  </table></div>
+  <p>A <span class="tick">green tick ✔</span> in the top right corner means the night light got the message. A <span class="cross">red cross ✘</span> means it didn't answer after 5 tries.</p>
+</section>
+
+<section id="setup">
+  <h2><span class="num">5</span>Change the presets from your phone</h2>
+  <ol class="steps">
+    <li>On the remote, <b>hold</b> an icon (1–9) until the setup screen appears.</li>
+    <li>On your phone, join the Wi-Fi <b>NightLight</b> (password <b>nightlight</b>).</li>
+    <li>Open <b>http://192.168.4.1</b> in your browser.</li>
+    <li>Change the colour of each LED, the animation and the speed. The light changes as you go.</li>
+    <li>Press <b>Save</b> to keep the changes. <b>Undo</b> goes back to your last save; <b>Original</b> goes back to how the preset first came.</li>
+    <li>Press the knob on the remote when you've finished. Anything you didn't save is thrown away.</li>
+  </ol>
+  <div class="note">Saved presets stay when the power is off, and uploading new code doesn't erase them. Setup mode turns itself off after 10 minutes without use.</div>
+  <div class="note warn"><b>Android phones:</b> Chrome may say it needs permission to reach devices on your local network. Go to <b>Settings → Apps → Chrome → Permissions → Nearby devices</b> (or <b>Local network</b>) and choose <b>Allow</b>.</div>
+</section>
+
+<section id="help">
+  <h2>Troubleshooting</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Problem</th><th>Fix</th></tr>
+    <tr><td>Always a red cross</td><td>The remote has the wrong night light address. Repeat the <a href="#upload">upload steps</a>.</td></tr>
+    <tr><td>Knob skips or moves two places per click</td><td>Change <code>ENC_STEPS_PER_CLICK</code> in <code>Nightlight_TX/config.h</code>.</td></tr>
+    <tr><td>Chrome on Android won't open the setup page</td><td>Allow <b>Nearby devices</b> for Chrome (see above).</td></tr>
+    <tr><td>The setup page won't load</td><td>Type the full <code>http://192.168.4.1</code>, turn mobile data off for a minute, and choose "Stay connected" if the phone warns there's no internet.</td></tr>
+    <tr><td>Nothing in the Serial Monitor</td><td>Set <b>USB CDC On Boot</b> to <b>Enabled</b> and upload again.</td></tr>
+  </table></div>
+</section>
+
+<section id="files">
+  <h2>Project files</h2>
+  <div class="grid">
+    <a class="card" href="https://github.com/C-J-Williams/esp32-nightlight/tree/main/Firmware" style="text-decoration:none;color:inherit"><b>💻 Firmware</b><p>Arduino code for the remote and night light</p></a>
+    <a class="card" href="https://github.com/C-J-Williams/esp32-nightlight/tree/main/Documentation" style="text-decoration:none;color:inherit"><b>📖 Documentation</b><p>Build guide and bill of materials</p></a>
+    <a class="card" href="https://github.com/C-J-Williams/esp32-nightlight/tree/main/3D-Models" style="text-decoration:none;color:inherit"><b>🧱 3D models</b><p>Cases (coming soon)</p></a>
+    <a class="card" href="https://github.com/C-J-Williams/esp32-nightlight/tree/main/PCB" style="text-decoration:none;color:inherit"><b>🔌 PCB</b><p>Circuit boards (coming soon)</p></a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">ESP32 Colour Nightlight by <a href="https://github.com/C-J-Williams">C-J-Williams</a>. Build it, change it, improve it and share your version.</div>
+</footer>
+
+</body>
+</html>
