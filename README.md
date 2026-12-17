@@ -2,7 +2,7 @@
 
 A colour night light with a handheld remote. Both are built on the ESP32-C3 Super Mini.
 
-**[📖 Read the full instructions](https://c-j-williams.github.io/esp32-nightlight/)**
+**[📖 Read the full instructions](https://c-j-williams.github.io/ESP32-NightLight/)**
 
 <p>
   <img src="Images/remote-screen.png" alt="The remote's menu: 9 picture icons plus brightness, sleep and off" width="300">
